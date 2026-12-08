@@ -6,6 +6,8 @@
  * directories out of the staged dist/ tree and out of the final tarball.
  */
 
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
+
 const STAGING_FORBIDDEN_DIRECTORIES = [
   "app.__qa_backup",
   "coverage",
@@ -200,6 +202,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "scripts/build/backendOnlyPages.mjs",
   "scripts/build/build-tproxy-native.mjs",
   "scripts/build/build-next-isolated.mjs",
+  "scripts/build/colocate-standalone.mjs",
+  "scripts/build/buildToolRunner.mjs",
   "scripts/i18n/generate-global-error-messages.mjs",
   "scripts/check/check-supported-node-runtime.ts",
   "scripts/build/native-binary-compat.mjs",
@@ -497,5 +501,5 @@ export function findDuplicatedLocaleCatalogChunks(filePaths: string[]): string[]
   return [...byLocale.values()]
     .filter((paths) => paths.length > 1)
     .flat()
-    .sort();
+    .sort(compareStringsByCodeUnit);
 }
