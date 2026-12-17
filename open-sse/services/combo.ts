@@ -160,6 +160,7 @@ import {
 } from "./combo/quotaScoring.ts";
 import { fetchResetAwareQuotaWithCache, preScreenTargets } from "./combo/quotaStrategies.ts";
 import { buildAutoQuotaThresholds } from "./combo/quotaExhaustionCutoff.ts";
+import { withQuotaExhaustionClassification } from "./combo/quotaExhaustion.ts";
 import { expandTargetsByFingerprints } from "./combo/fingerprintExpansion.ts";
 import {
   expandTargetsWithinConnectionScope,
@@ -167,6 +168,7 @@ import {
   normalizeAutoConnectionScope,
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
+import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
 import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
@@ -393,7 +395,8 @@ export async function buildAutoCandidates(
   sessionId: string | null | undefined = null,
   resetWindowConfig: ResetWindowConfig = resolveAutoResetWindowConfig(null),
   resilienceSettings: ResilienceSettings | null = null,
-  apiKeyAllowedConnections: string[] | null = null
+  apiKeyAllowedConnections: string[] | null = null,
+  occupancySessionKey?: string | null
 ): Promise<AutoProviderCandidate[]> {
   const hiddenModelsMap = getHiddenModelsByProvider();
   const metrics = getComboMetrics(comboName);
@@ -563,7 +566,9 @@ export async function buildAutoCandidates(
       const connection = target.connectionId ? connectionById.get(target.connectionId) : undefined;
       const authType = typeof connection?.authType === "string" ? connection.authType : null;
       const sessionAvailability =
-        authType === "oauth" ? getOAuthSessionAvailability(target.connectionId, sessionId) : 1;
+        authType === "oauth"
+          ? getOAuthSessionAvailability(target.connectionId, occupancySessionKey ?? sessionId)
+          : 1;
       // Gate the terminal-status cutoff behind the same opt-in as the quota-percent
       // cutoff (#4483): when quota cutoff is disabled, a connection in a terminal
       // testStatus must still fall through to normal connection-cooldown / model-lockout
@@ -867,6 +872,12 @@ function logComboTrace(options: HandleComboChatOptions, traceInvocationId: strin
     "COMBO",
     `combo trace ${traceInvocationId} terminal=${JSON.stringify(trace?.terminal ?? null)} decisions=${trace?.decisions.length ?? 0}`
   );
+}
+
+/** Database prices for family-recovery budgets, injected into combo/familyRecoveryBudget.ts. */
+async function getSettingsPricing(provider: string, model: string) {
+  const { getPricingForModel } = await import("@/lib/db/settings");
+  return getPricingForModel(provider, model);
 }
 
 async function handleComboChatInner({
@@ -1309,18 +1320,23 @@ async function handleComboChatInner({
     recordComboFailure(effectiveSessionId, combo.name);
     // #11371: same early-exit release as the pinned-turn path above.
     targetResolution.quotaShareRelease?.();
-    return errorResponseWithComboDiagnostics(
-      404,
-      "This model has no executable targets",
-      {
-        poolSize: 0,
-        attempted: 0,
-        excluded: [],
-        attemptOrder: [],
-        terminalReason: "no_executable_targets",
-        recovery: buildRecoveryHint("no_executable_targets"),
-      },
-      { code: "model_not_found", type: "invalid_request_error" }
+    // #23108: same client-visible 404; a protected parent reads it as quota exhaustion
+    // only when spent quota emptied the pool.
+    return withQuotaExhaustionClassification(
+      errorResponseWithComboDiagnostics(
+        404,
+        "This model has no executable targets",
+        {
+          poolSize: 0,
+          attempted: 0,
+          excluded: [],
+          attemptOrder: [],
+          terminalReason: "no_executable_targets",
+          recovery: buildRecoveryHint("no_executable_targets"),
+        },
+        { code: "model_not_found", type: "invalid_request_error" }
+      ),
+      targetResolution.emptyPoolQuotaExhausted
     );
   }
 
@@ -1465,7 +1481,11 @@ async function handleComboChatInner({
   try {
     return resolveHeldTruncatedResponse(
       state,
-      await dispatchWithCooldownRetry({ state, deps, extra })
+      await withComboFamilyBudget(
+        targetResolution.familyRecoveryBudget,
+        () => dispatchWithCooldownRetry({ state, deps, extra }),
+        getSettingsPricing
+      )
     );
   } finally {
     quotaShareConcurrencyRelease?.();
