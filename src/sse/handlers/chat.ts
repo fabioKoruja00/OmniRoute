@@ -897,6 +897,9 @@ async function handleAdmittedChat(
   const policy = await enforceApiKeyPolicy(request, policyModel, {
     ...DEFER_METERED_BUDGET,
     reserveKeyQuota: true,
+    // The router resolves combos (glob mappings included) and the resolved models
+    // are checked again before dispatch.
+    comboRouting: "full",
   });
   if (policy.keyQuotaReservation) {
     admissionContext.holdKeyQuota(policy.keyQuotaReservation);
@@ -3556,6 +3559,7 @@ async function handleSingleModelChat(
                 suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,
                 structuredError: { code: result.errorCode, type: result.errorType },
                 upstreamErrorBody: result.upstreamErrorBody,
+                callerHeaders: clientRawRequest?.headers ?? null,
               })
             )
           );
