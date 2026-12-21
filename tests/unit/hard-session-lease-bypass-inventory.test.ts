@@ -346,6 +346,12 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the credential resolver above; existing receipts never choose another account (class C).
     "src/lib/fal/runtime.ts": 1,
     "src/lib/freeProviderRankings.ts": 1,
+    // #23654: the scoped caption cache re-reads the one connection bound to the
+    // caller's key to fingerprint the caption identity and to confirm the account is
+    // still eligible. It checks for an active lease first and never selects
+    // credentials or dispatches; the describe call still runs through the scoped
+    // self-loop (class C).
+    "src/lib/guardrails/visionBridgeCaptionCache.ts": 1,
     "src/lib/guardrails/visionBridgeCredentials.ts": 2,
     "src/lib/kimi/tokenRefresh.ts": 1,
     // Test&Add re-reads selected credentials behind the canonical auxiliary lease
