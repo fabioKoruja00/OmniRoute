@@ -2,12 +2,12 @@
 
 Este arquivo descreve a disponibilidade e as regras locais de seleção de skills associadas ao código do OmniRoute. A seleção por **caminho real de arquivo** e por **comando** está em `.claude/skill-dominios.json`. A **fonte central exclusiva de procedência, licença e links de origem**, inclusive para skills novas, é o catálogo `grnet-monitor/SKILLS.md`; registros históricos abaixo não substituem o catálogo.
 
-## Inventário revalidado em 10/11/2026, após sincronização com upstream
+## Inventário revalidado em 24/12/2026, após sincronização com upstream v3.8.57
 
 | Indicador                                                      | Resultado |
 | -------------------------------------------------------------- | --------: |
-| Domínios definidos no mapa                                     |   **318** |
-| Padrões de comandos                                            |    **15** |
+| Domínios de caminho definidos no mapa                          |   **319** |
+| Padrões de comandos                                            |    **17** |
 | Skills nativas em `skills/<nome>/SKILL.md`                     |    **46** |
 | Skills externas instaladas em `.claude/skills/<nome>/SKILL.md` |    **77** |
 | Total de skills disponíveis                                    |   **123** |
@@ -17,7 +17,37 @@ Este arquivo descreve a disponibilidade e as regras locais de seleção de skill
 
 Foram percorridas as árvores reais de `src/`, `open-sse/`, `tests/`, `scripts/`, `docs/`, `packages/`, `bin/`, `config/`, `deploy/`, `docker/`, `.github/`, `electron/`, `@omniroute/`, `examples/`, `contrib/`, `changelog.d/` e `skills/`.
 
-**Evidência atual de cobertura (10/11/2026):** a árvore completa da branch de auditoria baseada no merge upstream `9a61e05` contém **28.776 arquivos versionados** (`truncated=false`). Todos foram confrontados com as **318 regras de caminho**: **zero arquivos sem domínio**, pelo menos **3 skills distintas por arquivo**, 123 nomes instalados e vinculados, zero curingas e zero grupos fora do limite de 3–5 skills. O conjunto inclui o código do upstream sincronizado, as quatro skills específicas novas e suas licenças. Este teste é estático e não substitui validações do produto nem CI.
+**Evidência atual de cobertura (24/12/2026):** na árvore sincronizada v3.8.57 (base do fork `b1be661c`), a auditoria estática identificou quatro arquivos novos sem domínio. A regra `launch-compartilhado` cobre `src/shared/launch/sha256.ts` e `src/shared/launch/viewSelect.ts`; a regra `config-cobertura-mutacao` passa a abranger `stryker.conf.mjs` e `stryker.disablebail.mjs`. Separadamente, os comandos reais de launch e mutação têm associações específicas. Após a correção, **34.949/34.949 arquivos versionados** têm domínio, 123 skills seguem instaladas e referenciadas, sem órfãs ou referências ausentes. Nenhuma skill nova foi instalada. A cobertura estática não substitui a avaliação semântica nem CI.
+
+**Como reproduzir a auditoria de cobertura:** na raiz de um checkout que contenha o mapa desta revisão e o commit base `b1be661c0d2a8c75aa0524a83790c38d43952776`, executar o comando abaixo (somente leitura, Node.js). Ele usa a árvore versionada da base sincronizada e a união dos domínios do mapa corrigido; os números esperados correspondem à auditoria de 24/12/2026, não a revisões posteriores do mapa.
+
+```bash
+node <<'NODE'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const base = "b1be661c0d2a8c75aa0524a83790c38d43952776";
+const files = execFileSync("git", ["ls-tree", "-r", "-z", "--name-only", base], {
+  encoding: "utf8",
+  maxBuffer: 30 * 1024 * 1024,
+}).split("\0").filter(Boolean);
+const map = JSON.parse(fs.readFileSync(".claude/skill-dominios.json", "utf8"));
+const entries = [...map.dominios, ...map.comandos];
+const paths = map.dominios.map(d => ({ ...d, re: new RegExp(d.caminho) }));
+const installed = new Set(files.filter(f => /^(?:\.claude\/skills|skills)\/[^/]+\/SKILL\.md$/.test(f)).map(f => f.split("/").at(-2)));
+const referenced = new Set(entries.flatMap(e => e.skills));
+const covered = files.filter(f => new Set(paths.filter(d => d.re.test("/" + f)).flatMap(d => d.skills)).size >= 3).length;
+assert.equal(covered, files.length);
+assert.ok(entries.every(e => e.skills.length >= 3 && e.skills.length <= 5 && new Set(e.skills).size === e.skills.length));
+assert.ok(paths.every(d => files.some(f => d.re.test("/" + f))));
+assert.deepEqual([...referenced].sort(), [...installed].sort());
+assert.equal(map.sem_arquivo.length, 0);
+for (const e of entries) for (const flag of ["", "u"]) new RegExp(e.caminho ?? e.comando, flag);
+console.log(JSON.stringify({ files: files.length, covered, paths: paths.length, commands: map.comandos.length, skills: installed.size, missing: 0, orphans: 0 }));
+NODE
+```
+
+Resultado: `{"files":34949,"covered":34949,"paths":319,"commands":17,"skills":123,"missing":0,"orphans":0}`. A compilação de todas as regras passa sem flag e com `u`; os três padrões novos de launch e mutação também foram verificados com `v` (não implica compatibilidade global de padrões anteriores com `v`).
 
 ## Áreas e correspondências principais
 
@@ -45,7 +75,7 @@ Foram percorridas as árvores reais de `src/`, `open-sse/`, `tests/`, `scripts/`
 | `docker/`, `deploy/`, `bin/`, `scripts/ops/`                                       | Operação, compilação, CLI, serviço e deployment: `linux-administration`, `systemd-services`, `omni-cli-tools`                                                  |
 | `skills/`, `.claude/skills/`, `SKILLS.md`                                          | Skills de operação, documentação e auditoria do próprio mapa: `omni-github-skills`, `git-workflow`, `writing-guidelines`                                       |
 
-A auditoria de correspondência corrigiu a classificação ampla de `src/shared/`: componentes e hooks seguem regras de interface, enquanto contratos e utilitários agnósticos usam práticas Node/TypeScript, enquanto serviços e operações de rede identificados como backend recebem regras especializadas de segurança. O mapa contém agora **318 domínios**, incluindo os serviços compartilhados e regras específicas para configurações, scripts, exemplos, documentação visual e integrações. Também foram corrigidas duas referências quebradas: a referência compartilhada de TestMu utilizada pela `playwright-skill` foi incluída, e a orientação de release exclusiva do repositório ECC, sem pertinência ao OmniRoute, foi retirada da cópia de `github-ops`.
+A auditoria de correspondência corrigiu a classificação ampla de `src/shared/`: componentes e hooks seguem regras de interface, enquanto contratos e utilitários agnósticos usam práticas Node/TypeScript, enquanto serviços e operações de rede identificados como backend recebem regras especializadas de segurança. A auditoria de 10/11/2026 também incluiu os serviços compartilhados e regras específicas para configurações, scripts, exemplos, documentação visual e integrações. Também foram corrigidas duas referências quebradas: a referência compartilhada de TestMu utilizada pela `playwright-skill` foi incluída, e a orientação de release exclusiva do repositório ECC, sem pertinência ao OmniRoute, foi retirada da cópia de `github-ops`.
 
 As tabelas resumem famílias; as regras de correspondência por rota, arquivo, suíte de testes e comando estão integralmente no JSON. Em especial, os testes `tests/unit/*.test.ts` usam majoritariamente o **runner nativo do Node**, e não devem ser confundidos com suites Vitest ou Jest. A inclusão de `vitest-skill` não converte nenhum executor.
 
@@ -93,7 +123,7 @@ A auditoria começou no catálogo central do monitor, consultou o fluxo de desco
 | Desktop Electron                      | `electron-pro`                                          | jshsakura/awesome-opencode-skills; MIT; metadados específicos de modelo/sandbox do OpenCode removidos apenas da cópia do fork                                  |
 | Desempenho e carga                    | `performance-profiler`, `k6`                            | alirezarezvani/claude-skills (MIT) e grafana/skills (Apache-2.0); pacote k6 com documentação e 18 exemplos de protocolos/extensões; ferramentas não executadas |
 
-**Inventário revalidado (10/11/2026):** 46 skills nativas + 77 externas = **123 skills instaladas e referenciadas no mapa**, com 318 domínios e 15 padrões de comandos. A auditoria retirou 26 duplicações estritamente idênticas de regex + lista ordenada de skills, especializou 72 associações de domínio e criou regras específicas para componentes React, testes React, localização JSON e persistência/submissão fal.ai. Não foram apagadas skills usadas em outros módulos. Nenhum nome ficou em `sem_arquivo`; 28.776 arquivos foram checados sem lacunas. Os valores de 03/11 nesta documentação são apenas marcos históricos.
+**Histórico da auditoria de 10/11/2026:** a auditoria retirou 26 duplicações estritamente idênticas de regex + lista ordenada de skills, especializou 72 associações de domínio e criou regras específicas para componentes React, testes React, localização JSON e persistência/submissão fal.ai. Não foram apagadas skills usadas em outros módulos. Nenhum nome ficou em `sem_arquivo` e os arquivos então versionados foram checados sem lacunas. Os contadores anteriores estão no histórico Git; o inventário vigente está no início deste documento.
 
 **Dependências e segurança:** copiar `SKILL.md` não equivale a instalar CLIs ou dependências opcionais. `k6` requer binário disponível e autorização para carga; nenhuma carga foi executada. `performance-profiler` e `monorepo-navigator` incluem scripts, não executados nesta rodada. Skills OWASP servem somente a testes autorizados. As regras principais do upstream continuam prioritárias e os repositórios originais não foram modificados.
 
@@ -174,7 +204,7 @@ A sincronização upstream foi feita apenas no fork pela [PR #6](https://github.
 3. Agrupar as skills, eliminar duplicatas e aplicar **as relevantes à tarefa**, priorizando especialização sem ignorar segurança ou testes. As regras são aditivas: não existe precedência dependente da ordem dos itens no JSON.
 4. Verificar a existência de cada `SKILL.md` antes da invocação. Skills operacionais nativas e skills de engenharia podem ser complementares; não tratar uma descrição do produto como revisão de código.
 5. Não executar instaladores, scripts, chamadas de rede ou serviços pagos sugeridos por skills externas sem verificar necessidade, conteúdo, credenciais e efeitos colaterais. Uma skill não concede autorização de implantação nem de mutação fora da solicitação.
-6. Quando for necessário instalar outra skill, consultar **primeiro** `grnet-monitor/SKILLS.md`; se não houver origem adequada, usar a descoberta `find-skill` ou fontes verificáveis no GitHub. A sessão revisa cobertura real do serviço, código malicioso ou inseguro, licença e estrutura, sem julgar por estrelas, instala a aprovada sem pedir OK, registra a origem no catálogo central, cria o domínio no mapa do repo e avisa o dono no fim qual instalou. Só declarar estrela quando a operação for confirmada pela plataforma.
+6. Quando faltar uma competência necessária, consultar **primeiro** `grnet-monitor/SKILLS.md` e usar obrigatoriamente a descoberta `find-skill`, conforme a regra de preflight do `AGENTS.md`. A própria sessão verifica origem, revisão, licença, cobertura real, dependências e efeitos de scripts. A autorização permanente do dono permite instalar a skill adequada e segura na pasta correta do fork sem pedir novo OK; não autoriza executar scripts de terceiros, operações privilegiadas ou efeitos fora da tarefa sem a autorização aplicável. Após a instalação, registrar a origem no catálogo central, atualizar e validar os caminhos/comandos reais no mapa, ler a skill e informar ao dono o que foi instalado. Não prosseguir com a tarefa se a lacuna não puder ser resolvida. Só declarar estrela quando a operação for confirmada pela plataforma.
 7. Manter a matriz consistente com o código, revisar os caminhos de subsistemas criados/renomeados e validar todas as expressões regulares, a cobertura real de arquivos e a disponibilidade das skills após cada alteração.
 
 Nenhum componente de execução, workflow, runner, arquivo nativo gerado de `skills/` ou lógica de roteamento é alterado pela PR documental de auditoria; a sincronização do upstream foi concluída separadamente na PR #6.
