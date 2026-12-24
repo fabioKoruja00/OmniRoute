@@ -6,7 +6,7 @@ Este arquivo descreve a disponibilidade e as regras locais de seleção de skill
 
 | Indicador                                                      | Resultado |
 | -------------------------------------------------------------- | --------: |
-| Domínios de caminho definidos no mapa                                     |   **319** |
+| Domínios de caminho definidos no mapa                          |   **319** |
 | Padrões de comandos                                            |    **17** |
 | Skills nativas em `skills/<nome>/SKILL.md`                     |    **46** |
 | Skills externas instaladas em `.claude/skills/<nome>/SKILL.md` |    **77** |
