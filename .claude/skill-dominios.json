@@ -2896,7 +2896,7 @@
     },
     {
       "dominio": "config-cobertura-mutacao",
-      "caminho": "^/(?:codecov\\.yml|\\.size-limit\\.json|knip\\.json|sonar-project\\.properties|stryker\\.(?:conf|disablebail)\\.(?:json|mjs)|promptfooconfig\\.yaml)$",
+      "caminho": "^/(?:codecov\\.yml|\\.size-limit\\.json|knip\\.json|sonar-project\\.properties|stryker\\.(?:conf|disablebail)\\.mjs|promptfooconfig\\.yaml)$",
       "skills": [
         "mutation-testing",
         "property-based-testing",
