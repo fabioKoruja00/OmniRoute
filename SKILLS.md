@@ -21,6 +21,36 @@ Foram percorridas as árvores reais de `src/`, `open-sse/`, `tests/`, `scripts/`
 
 **Evidência atual de cobertura (24/12/2026):** na árvore sincronizada v3.8.57 (base do fork `b1be661c`), a auditoria estática identificou quatro arquivos novos sem domínio. A regra `launch-compartilhado` cobre `src/shared/launch/sha256.ts` e `src/shared/launch/viewSelect.ts`; a regra `config-cobertura-mutacao` passa a abranger `stryker.conf.mjs` e `stryker.disablebail.mjs`. Separadamente, os comandos reais de launch e mutação têm associações específicas. Após a correção, **34.949/34.949 arquivos versionados** têm domínio, 123 skills seguem instaladas e referenciadas, sem órfãs ou referências ausentes. Nenhuma skill nova foi instalada. A cobertura estática não substitui a avaliação semântica nem CI.
 
+**Como reproduzir a auditoria de cobertura:** na raiz de um checkout que contenha o mapa desta revisão e o commit base `b1be661c0d2a8c75aa0524a83790c38d43952776`, executar o comando abaixo (somente leitura, Node.js). Ele usa a árvore versionada da base sincronizada e a união dos domínios do mapa corrigido; os números esperados correspondem à auditoria de 24/12/2026, não a revisões posteriores do mapa.
+
+```bash
+node <<'NODE'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const base = "b1be661c0d2a8c75aa0524a83790c38d43952776";
+const files = execFileSync("git", ["ls-tree", "-r", "-z", "--name-only", base], {
+  encoding: "utf8",
+  maxBuffer: 30 * 1024 * 1024,
+}).split("\0").filter(Boolean);
+const map = JSON.parse(fs.readFileSync(".claude/skill-dominios.json", "utf8"));
+const entries = [...map.dominios, ...map.comandos];
+const paths = map.dominios.map(d => ({ ...d, re: new RegExp(d.caminho) }));
+const installed = new Set(files.filter(f => /^(?:\.claude\/skills|skills)\/[^/]+\/SKILL\.md$/.test(f)).map(f => f.split("/").at(-2)));
+const referenced = new Set(entries.flatMap(e => e.skills));
+const covered = files.filter(f => new Set(paths.filter(d => d.re.test("/" + f)).flatMap(d => d.skills)).size >= 3).length;
+assert.equal(covered, files.length);
+assert.ok(entries.every(e => e.skills.length >= 3 && e.skills.length <= 5 && new Set(e.skills).size === e.skills.length));
+assert.ok(paths.every(d => files.some(f => d.re.test("/" + f))));
+assert.deepEqual([...referenced].sort(), [...installed].sort());
+assert.equal(map.sem_arquivo.length, 0);
+for (const e of entries) for (const flag of ["", "u"]) new RegExp(e.caminho ?? e.comando, flag);
+console.log(JSON.stringify({ files: files.length, covered, paths: paths.length, commands: map.comandos.length, skills: installed.size, missing: 0, orphans: 0 }));
+NODE
+```
+
+Resultado: `{"files":34949,"covered":34949,"paths":319,"commands":17,"skills":123,"missing":0,"orphans":0}`. A compilação de todas as regras passa sem flag e com `u`; os três padrões novos de launch e mutação também foram verificados com `v` (não implica compatibilidade global de padrões anteriores com `v`).
+
 ## Áreas e correspondências principais
 
 | Área real do repositório                                                           | Domínios específicos e skills prioritárias                                                                                                                     |

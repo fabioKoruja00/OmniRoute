@@ -156,7 +156,7 @@
     },
     {
       "dominio": "launch-compartilhado",
-      "caminho": "^/src/shared/launch/[^/]+\\.ts$",
+      "caminho": "^/src/shared/launch/[^\\/]+\\.ts$",
       "skills": [
         "omni-cli-tools",
         "omni-models",
@@ -3462,7 +3462,7 @@
     },
     {
       "dominio": "testes-mutacao",
-      "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?(?:test:mutation|check:mutation-(?:test-coverage|ratchet))(?=$|\\s|[;&|)\\\"\\'])|\\b(?:npx\\s+)?stryker\\s+run(?=$|\\s|[;&|)\\\"\\'])",
+      "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?(?:test:mutation|check:mutation-(?:test-coverage|ratchet))(?=$|\\s|[;&\\|\\)\"'])|\\b(?:npx\\s+)?stryker\\s+run(?=$|\\s|[;&\\|\\)\"'])",
       "skills": [
         "mutation-testing",
         "property-based-testing",
@@ -3473,7 +3473,7 @@
     },
     {
       "dominio": "testes-launch",
-      "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?(?:test:launch:smoke|quality:launch)(?=$|\\s|[;&|)\\\"\\'])",
+      "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?(?:test:launch:smoke|quality:launch)(?=$|\\s|[;&\\|\\)\"'])",
       "skills": [
         "omni-cli-tools",
         "omni-models",
