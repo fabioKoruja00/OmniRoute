@@ -2,12 +2,12 @@
 
 Este arquivo descreve a disponibilidade e as regras locais de seleção de skills associadas ao código do OmniRoute. A seleção por **caminho real de arquivo** e por **comando** está em `.claude/skill-dominios.json`. A **fonte central exclusiva de procedência, licença e links de origem**, inclusive para skills novas, é o catálogo `grnet-monitor/SKILLS.md`; registros históricos abaixo não substituem o catálogo.
 
-## Inventário revalidado em 10/11/2026, após sincronização com upstream
+## Inventário revalidado em 24/12/2026, após sincronização com upstream v3.8.57
 
 | Indicador                                                      | Resultado |
 | -------------------------------------------------------------- | --------: |
-| Domínios definidos no mapa                                     |   **318** |
-| Padrões de comandos                                            |    **15** |
+| Domínios de caminho definidos no mapa                                     |   **319** |
+| Padrões de comandos                                            |    **17** |
 | Skills nativas em `skills/<nome>/SKILL.md`                     |    **46** |
 | Skills externas instaladas em `.claude/skills/<nome>/SKILL.md` |    **77** |
 | Total de skills disponíveis                                    |   **123** |
@@ -17,7 +17,9 @@ Este arquivo descreve a disponibilidade e as regras locais de seleção de skill
 
 Foram percorridas as árvores reais de `src/`, `open-sse/`, `tests/`, `scripts/`, `docs/`, `packages/`, `bin/`, `config/`, `deploy/`, `docker/`, `.github/`, `electron/`, `@omniroute/`, `examples/`, `contrib/`, `changelog.d/` e `skills/`.
 
-**Evidência atual de cobertura (10/11/2026):** a árvore completa da branch de auditoria baseada no merge upstream `9a61e05` contém **28.776 arquivos versionados** (`truncated=false`). Todos foram confrontados com as **318 regras de caminho**: **zero arquivos sem domínio**, pelo menos **3 skills distintas por arquivo**, 123 nomes instalados e vinculados, zero curingas e zero grupos fora do limite de 3–5 skills. O conjunto inclui o código do upstream sincronizado, as quatro skills específicas novas e suas licenças. Este teste é estático e não substitui validações do produto nem CI.
+**Evidência anterior de cobertura (10/11/2026):** a árvore completa da branch de auditoria baseada no merge upstream `9a61e05` contém **28.776 arquivos versionados** (`truncated=false`). Todos foram confrontados com as **318 regras de caminho**: **zero arquivos sem domínio**, pelo menos **3 skills distintas por arquivo**, 123 nomes instalados e vinculados, zero curingas e zero grupos fora do limite de 3–5 skills. O conjunto inclui o código do upstream sincronizado, as quatro skills específicas novas e suas licenças. Este teste é estático e não substitui validações do produto nem CI.
+
+**Evidência atual de cobertura (24/12/2026):** na árvore sincronizada v3.8.57 (base do fork `b1be661c`), a auditoria estática identificou quatro arquivos novos sem domínio. A regra `launch-compartilhado` cobre `src/shared/launch/sha256.ts` e `src/shared/launch/viewSelect.ts`; a regra `config-cobertura-mutacao` passa a abranger `stryker.conf.mjs` e `stryker.disablebail.mjs`. Separadamente, os comandos reais de launch e mutação têm associações específicas. Após a correção, **34.949/34.949 arquivos versionados** têm domínio, 123 skills seguem instaladas e referenciadas, sem órfãs ou referências ausentes. Nenhuma skill nova foi instalada. A cobertura estática não substitui a avaliação semântica nem CI.
 
 ## Áreas e correspondências principais
 
@@ -174,7 +176,7 @@ A sincronização upstream foi feita apenas no fork pela [PR #6](https://github.
 3. Agrupar as skills, eliminar duplicatas e aplicar **as relevantes à tarefa**, priorizando especialização sem ignorar segurança ou testes. As regras são aditivas: não existe precedência dependente da ordem dos itens no JSON.
 4. Verificar a existência de cada `SKILL.md` antes da invocação. Skills operacionais nativas e skills de engenharia podem ser complementares; não tratar uma descrição do produto como revisão de código.
 5. Não executar instaladores, scripts, chamadas de rede ou serviços pagos sugeridos por skills externas sem verificar necessidade, conteúdo, credenciais e efeitos colaterais. Uma skill não concede autorização de implantação nem de mutação fora da solicitação.
-6. Quando for necessário instalar outra skill, consultar **primeiro** `grnet-monitor/SKILLS.md`; se não houver origem adequada, usar a descoberta `find-skill` ou fontes verificáveis no GitHub. A sessão revisa cobertura real do serviço, código malicioso ou inseguro, licença e estrutura, sem julgar por estrelas, instala a aprovada sem pedir OK, registra a origem no catálogo central, cria o domínio no mapa do repo e avisa o dono no fim qual instalou. Só declarar estrela quando a operação for confirmada pela plataforma.
+6. Quando faltar uma competência necessária, consultar **primeiro** `grnet-monitor/SKILLS.md` e usar obrigatoriamente a descoberta `find-skill`, conforme a regra de preflight do `AGENTS.md`. Verificar origem, revisão, licença, cobertura real, dependências e efeitos de scripts; nunca executar terceiros sem autorização. Instalar a skill adequada e segura, registrar a origem no catálogo central, atualizar e validar os caminhos/comandos reais no mapa, ler a skill e informar ao dono o que foi instalado. Não prosseguir com a tarefa se a lacuna não puder ser resolvida. Só declarar estrela quando a operação for confirmada pela plataforma.
 7. Manter a matriz consistente com o código, revisar os caminhos de subsistemas criados/renomeados e validar todas as expressões regulares, a cobertura real de arquivos e a disponibilidade das skills após cada alteração.
 
 Nenhum componente de execução, workflow, runner, arquivo nativo gerado de `skills/` ou lógica de roteamento é alterado pela PR documental de auditoria; a sincronização do upstream foi concluída separadamente na PR #6.

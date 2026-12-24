@@ -155,6 +155,17 @@
       ]
     },
     {
+      "dominio": "launch-compartilhado",
+      "caminho": "^/src/shared/launch/[^/]+\\.ts$",
+      "skills": [
+        "omni-cli-tools",
+        "omni-models",
+        "node-typescript",
+        "node-testing",
+        "property-based-testing"
+      ]
+    },
+    {
       "dominio": "interface",
       "caminho": "^/(src/app/(?!api/)|src/(?:hooks|store|i18n)/|packages/ui-kit/|public/)",
       "skills": [
@@ -2885,7 +2896,7 @@
     },
     {
       "dominio": "config-cobertura-mutacao",
-      "caminho": "^/(?:codecov\\.yml|\\.size-limit\\.json|knip\\.json|sonar-project\\.properties|stryker\\.(?:conf|disablebail)\\.json|promptfooconfig\\.yaml)$",
+      "caminho": "^/(?:codecov\\.yml|\\.size-limit\\.json|knip\\.json|sonar-project\\.properties|stryker\\.(?:conf|disablebail)\\.(?:json|mjs)|promptfooconfig\\.yaml)$",
       "skills": [
         "mutation-testing",
         "property-based-testing",
@@ -3450,6 +3461,28 @@
       ]
     },
     {
+      "dominio": "testes-mutacao",
+      "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?(?:test:mutation|check:mutation-(?:test-coverage|ratchet))(?=$|\\s|[;&|)\\\"\\'])|\\b(?:npx\\s+)?stryker\\s+run(?=$|\\s|[;&|)\\\"\\'])",
+      "skills": [
+        "mutation-testing",
+        "property-based-testing",
+        "node-testing",
+        "test-gap-audit",
+        "testing-strategy"
+      ]
+    },
+    {
+      "dominio": "testes-launch",
+      "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?(?:test:launch:smoke|quality:launch)(?=$|\\s|[;&|)\\\"\\'])",
+      "skills": [
+        "omni-cli-tools",
+        "omni-models",
+        "node-typescript",
+        "node-testing",
+        "property-based-testing"
+      ]
+    },
+    {
       "dominio": "testes-e2e",
       "comando": "(?:npm|pnpm)\\s+(?:run\\s+)?test:(?:e2e|protocols:e2e|ecosystem)|\\bnpx\\s+playwright\\b",
       "skills": [
@@ -3581,5 +3614,5 @@
     }
   ],
   "sem_arquivo": [],
-  "revisado_em": "03/11/2026"
+  "revisado_em": "24/12/2026"
 }
