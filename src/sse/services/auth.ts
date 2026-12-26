@@ -176,6 +176,7 @@ import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFa
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
+import { kimiRefusalScope } from "@omniroute/open-sse/services/kimiRefusal.ts";
 import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
@@ -3743,6 +3744,12 @@ export async function markAccountUnavailable(
       }
     }
 
+    // Kimi: the request asked for more context than the plan allows. The account and the model
+    // serve a smaller one, so move to the next account and leave no lock behind.
+    if (kimiRefusalScope(provider, status, errorText) === "context") {
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
+
     // #16824: a verified ModelScope model-access refusal does not invalidate
     // the credential. Probe isolation above takes precedence; real requests
     // lock only the rejected model and leave sibling models routable.
@@ -4588,7 +4595,7 @@ export async function clearAccountError(
 
   if (!hasError) return; // Skip if already clean
 
-  await updateProviderConnection(connectionId, {
+  const cleared = {
     testStatus: "active",
     lastError: null,
     lastErrorAt: null,
@@ -4597,7 +4604,8 @@ export async function clearAccountError(
     errorCode: null,
     rateLimitedUntil: null,
     backoffLevel: 0,
-  });
+  };
+  await updateProviderConnection(connectionId, cleared, { keepRefusal: true });
   log.info("AUTH", `Account ${connectionId.slice(0, 8)} error cleared`);
 }
 
