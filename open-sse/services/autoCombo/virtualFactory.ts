@@ -631,7 +631,9 @@ export async function readActiveCatalog(
     }
     for (const model of ids) catalog.push({ provider, model, connectionId: null });
   }
-  return catalog.filter(({ provider, model }) => !isKnownToolCallOnlyModel(provider, model));
+  // Keep tool-call-only models for the settings-closure diagnosis. Candidate discovery
+  // and fallback expansion exclude them independently.
+  return catalog;
 }
 
 export async function prepareVirtualAutoComboInputs(

@@ -149,3 +149,33 @@ test("auto does not dispatch a tool-call-only model when it is the only synced m
   assert.equal(direct.status, 200);
   assert.equal(h.calls.filter((call) => call.model === model).length, 1);
 });
+
+test("auto keeps operator-denied tool-call-only catalogs closed for requests with tools", async () => {
+  const connection = await seedConnection("openrouter", { apiKey: "fixture-toolcall-key" });
+  const connectionId = (connection as { id?: string }).id;
+  assert.ok(connectionId);
+  const model = "scaledown/toolcall:free";
+  await modelsDb.replaceSyncedAvailableModelsForConnection("openrouter", connectionId, [
+    { id: model, name: model, source: "imported" as const, supportedEndpoints: ["chat"] },
+  ]);
+  await settingsDb.updateSettings({ modelVisibilityDenylist: [`openrouter/${model}`] });
+
+  h.installRecordingFetch();
+  const response = await handleChat(
+    buildRequest({
+      body: {
+        ...body("auto"),
+        tools: [
+          {
+            type: "function",
+            function: { name: "fixture", parameters: { type: "object", properties: {} } },
+          },
+        ],
+        tool_choice: "required",
+      },
+    })
+  );
+  assert.equal(h.calls.length, 0, "settings-closed routes must not dispatch");
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "no_eligible_targets");
+});
