@@ -300,6 +300,25 @@ describe("buildCodexModelCatalog", () => {
 });
 
 describe("Desktop chat catalog input ordering", () => {
+  it("does not promote registered local ids, aliases or reserved prefixes ahead of ordinary rows", () => {
+    const ordinary = Array.from({ length: MAX_LISTED_CATALOG_MODELS }, (_, i) => ({
+      id: `openai/fixture-${i}`,
+      owned_by: "openai",
+    }));
+    const data = [
+      ...ordinary,
+      { id: "vllm/model", owned_by: "vllm" },
+      { id: "lmstudio/model", owned_by: "lmstudio" },
+      { id: "moonshot/model", owned_by: "moonshot" },
+      { id: "microsoft-designer-web/model", owned_by: "microsoft-designer-web" },
+    ];
+    const catalog = buildCodexModelCatalog(bundled, readCatalogChatModels({ data }, true));
+    assert.deepEqual(
+      catalog.models.filter((model) => model.visibility === "list").map((model) => model.slug),
+      ordinary.map((row) => row.id)
+    );
+  });
+
   it("keeps short catalogs and default callers in listing order", () => {
     const data = [
       { id: "openai/first", owned_by: "openai" },

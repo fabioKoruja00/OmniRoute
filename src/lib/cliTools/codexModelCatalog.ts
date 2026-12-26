@@ -1,7 +1,7 @@
 import { getCodexWireEfforts, readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import { GPT_6_3_ASTRA, isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
-import { resolveProviderId } from "@/shared/constants/providers";
-import { groupSortPriority } from "@/shared/constants/canonicalProviderOrder";
+import { getProviderByAlias, resolveProviderId } from "@/shared/constants/providers";
+import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 
 // Each listed entry carries a full system prompt (~60 KB with Codex 0.162), so the
 // picker is capped to keep the catalog file bounded on deployments with thousands of
@@ -267,7 +267,8 @@ function isCustomCatalogRow(row: CatalogListEntry): boolean {
     owner !== "combo" &&
     typeof row.id === "string" &&
     row.id.startsWith(`${owner}/`) &&
-    groupSortPriority(owner) === Infinity
+    getProviderByAlias(owner) === null &&
+    !isReservedProviderPrefix(owner)
   );
 }
 
