@@ -345,15 +345,32 @@ describe("Desktop chat catalog input ordering", () => {
       { id: "fixture/image", owned_by: "fixture", type: "image" },
     ];
     const prioritized = readCatalogChatModels({ data }, true);
-    assert.deepEqual(prioritized.slice(0, 3), [
+    assert.deepEqual(prioritized.slice(0, 4), [
+      { id: "combo/ordinary", context_length: undefined },
       { id: "openai/manual", context_length: undefined },
       { id: "fixture/imported", context_length: 12345 },
       { id: "openai/fixture-0", context_length: undefined },
     ]);
-    assert.deepEqual(prioritized.at(-1), { id: "combo/ordinary", context_length: undefined });
     assert.equal(prioritized.length, known.length + 3);
     assert.deepEqual(readCatalogChatModels({ data }).slice(0, 1), [
       { id: "openai/fixture-0", context_length: undefined },
     ]);
+  });
+
+  it("keeps combos listed when custom models alone fill the cap", () => {
+    const data = [
+      { id: "auto/coding", owned_by: "combo" },
+      { id: "my-combo", owned_by: "combo" },
+      { id: "openai/fixture-0", owned_by: "openai" },
+      ...Array.from({ length: MAX_LISTED_CATALOG_MODELS + 20 }, (_, i) => ({
+        id: `fixture/model-${i}`,
+        owned_by: "fixture",
+      })),
+    ];
+    const listed = readCatalogChatModels({ data }, true)
+      .slice(0, MAX_LISTED_CATALOG_MODELS)
+      .map((model) => (typeof model === "string" ? model : model.id));
+    assert.deepEqual(listed.slice(0, 3), ["auto/coding", "my-combo", "fixture/model-0"]);
+    assert.equal(listed.includes("openai/fixture-0"), false);
   });
 });

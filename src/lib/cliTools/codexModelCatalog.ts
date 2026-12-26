@@ -272,6 +272,19 @@ function isCustomCatalogRow(row: CatalogListEntry): boolean {
   );
 }
 
+/** Combos stay first, as in the listing. Custom rows follow, then the built-in providers. */
+function orderForPickerCap(rows: CatalogListEntry[]): CatalogListEntry[] {
+  const combos: CatalogListEntry[] = [];
+  const custom: CatalogListEntry[] = [];
+  const builtIn: CatalogListEntry[] = [];
+  for (const row of rows) {
+    if (row.owned_by === "combo") combos.push(row);
+    else if (isCustomCatalogRow(row)) custom.push(row);
+    else builtIn.push(row);
+  }
+  return [...combos, ...custom, ...builtIn];
+}
+
 export function readCatalogChatModels(
   body: { data?: unknown },
   prioritizeCustom = false
@@ -283,9 +296,7 @@ export function readCatalogChatModels(
   // A long Desktop catalog otherwise exhausts the bounded picker on built-ins
   // before its custom-provider groups. Reorder only the already authorized rows.
   const ordered =
-    prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS
-      ? [...rows.filter(isCustomCatalogRow), ...rows.filter((row) => !isCustomCatalogRow(row))]
-      : rows;
+    prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS ? orderForPickerCap(rows) : rows;
   return ordered.map((m) =>
     typeof m.id === "string" &&
     isCodexProviderModel(m.id) &&
