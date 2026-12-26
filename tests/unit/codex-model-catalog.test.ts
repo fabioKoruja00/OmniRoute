@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildCodexModelCatalog,
   MAX_LISTED_CATALOG_MODELS,
+  readCatalogChatModels,
   type CodexCatalogEntry,
   type CodexModelCatalog,
 } from "../../src/lib/cliTools/codexModelCatalog.ts";
@@ -295,5 +296,45 @@ describe("buildCodexModelCatalog", () => {
       listed(buildCodexModelCatalog(bundled, [" ", null, 42 as unknown as string, { id: 7 }])),
       []
     );
+  });
+});
+
+describe("Desktop chat catalog input ordering", () => {
+  it("keeps short catalogs and default callers in listing order", () => {
+    const data = [
+      { id: "openai/first", owned_by: "openai" },
+      { id: "fixture/custom", owned_by: "fixture", context_length: 12345 },
+    ];
+    const expected = [
+      { id: "openai/first", context_length: undefined },
+      { id: "fixture/custom", context_length: 12345 },
+    ];
+    assert.deepEqual(readCatalogChatModels({ data }, true), expected);
+    assert.deepEqual(readCatalogChatModels({ data }), expected);
+  });
+
+  it("promotes manual models and compatible prefixes only when a long chat listing needs the cap", () => {
+    const known = Array.from({ length: MAX_LISTED_CATALOG_MODELS }, (_, i) => ({
+      id: `openai/fixture-${i}`,
+      owned_by: "openai",
+    }));
+    const data = [
+      ...known,
+      { id: "combo/ordinary", owned_by: "combo" },
+      { id: "openai/manual", owned_by: "openai", custom: true },
+      { id: "fixture/imported", owned_by: "fixture", context_length: 12345 },
+      { id: "fixture/image", owned_by: "fixture", type: "image" },
+    ];
+    const prioritized = readCatalogChatModels({ data }, true);
+    assert.deepEqual(prioritized.slice(0, 3), [
+      { id: "openai/manual", context_length: undefined },
+      { id: "fixture/imported", context_length: 12345 },
+      { id: "openai/fixture-0", context_length: undefined },
+    ]);
+    assert.deepEqual(prioritized.at(-1), { id: "combo/ordinary", context_length: undefined });
+    assert.equal(prioritized.length, known.length + 3);
+    assert.deepEqual(readCatalogChatModels({ data }).slice(0, 1), [
+      { id: "openai/fixture-0", context_length: undefined },
+    ]);
   });
 });
